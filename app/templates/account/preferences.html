@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Favourite genres{% endblock %}
+{% block content %}
+<h1>Your favourite genres</h1>
+<p class="lead">Recommendations favour movies in these genres. You can change them at any time, and you can choose none if you'd rather rely on your ratings.</p>
+<form method="post" class="stack-form">
+  {{ ui.csrf() }}
+  <fieldset id="genres"{% if error %} aria-invalid="true" aria-describedby="genres-error"{% endif %}>
+    <legend class="visually-hidden">Genres</legend>
+    <div class="checkbox-grid large">
+      {% for name in all_genres %}
+        <label class="check check-card"><input type="checkbox" name="genres" value="{{ name }}" {% if name in selected %}checked{% endif %}> {{ name }}</label>
+      {% endfor %}
+    </div>
+    {% if error %}<p class="field-error" id="genres-error">{{ error }}</p>{% endif %}
+  </fieldset>
+  <div class="actions">
+    <button class="btn btn-accent" type="submit">Save preferences</button>
+    <a class="btn btn-ghost" href="{{ url_for('account.recommendations') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

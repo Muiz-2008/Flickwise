@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <h1>Log in</h1>
+  {% if error %}<div class="error-summary" role="alert"><p>{{ error }}</p></div>{% endif %}
+  <form method="post" class="stack-form">
+    {{ ui.csrf() }}
+    <input type="hidden" name="next" value="{{ next_url }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ username }}" autocomplete="username" required autofocus>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn btn-accent btn-block" type="submit">Log in</button>
+  </form>
+  <p>New here? <a href="{{ url_for('auth.register') }}">Create an account</a>.</p>
+</div>
+{% endblock %}

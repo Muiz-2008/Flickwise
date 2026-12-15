@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+instance/
+*.sqlite3
+*.db
+.DS_Store
+.env
+
+# Private course material (demo script, Q&A, report notes): kept locally, never pushed
+submission/

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Discover{% endblock %}
+{% block content %}
+<h1>Discover</h1>
+<p class="lead">Describe a film in your own words. We compare your words with every movie's description and keywords, and recognise genre words such as <em>funny</em>, <em>scary</em> or <em>sci-fi</em>.</p>
+<form class="search-form wide" action="{{ url_for('main.discover') }}" method="get" role="search">
+  <label for="q">What are you in the mood for?</label>
+  <div class="input-row">
+    <input id="q" name="q" type="search" value="{{ query }}" maxlength="100" minlength="3" required
+           placeholder="e.g. scary survival story with a family" {% if error %}aria-invalid="true" aria-describedby="q-error"{% endif %}>
+    <button class="btn btn-accent" type="submit">Discover</button>
+  </div>
+  {% if error %}<p class="field-error" id="q-error">{{ error }}</p>{% endif %}
+</form>
+<p class="hint">Try: <a href="{{ url_for('main.discover', q='space survival astronaut') }}">space survival astronaut</a> ·
+  <a href="{{ url_for('main.discover', q='funny heist with a team') }}">funny heist with a team</a> ·
+  <a href="{{ url_for('main.discover', q='animated family adventure') }}">animated family adventure</a> ·
+  <a href="{{ url_for('main.discover', q='serial killer detective investigation') }}">serial killer detective</a></p>
+
+{% if query and not error %}
+  <section class="section" aria-labelledby="results-h">
+    <h2 id="results-h">{% if results %}Best matches for “{{ query }}”{% else %}No matches for “{{ query }}”{% endif %}</h2>
+    {% if results %}
+      {{ ui.card_grid(None, results, expanded=True) }}
+    {% else %}
+      <p class="empty">None of those words appear in our movie descriptions. Try different words, or <a href="{{ url_for('movies.list_movies') }}">browse all movies</a>.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

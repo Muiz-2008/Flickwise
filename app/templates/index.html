@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Home{% endblock %}
+{% block body_class %}has-hero{% endblock %}
+
+{% block hero %}
+{% if featured %}
+<section class="featured" aria-labelledby="featured-title">
+  {% if featured.backdrop_path %}
+    <img class="featured-bg" src="{{ featured.backdrop_url('w1280') }}" alt="" fetchpriority="high" onerror="this.remove()">
+  {% else %}
+    <div class="featured-bg featured-bg-fallback" style="--hue: {{ ((featured.id or 0) * 67) % 360 }}"></div>
+  {% endif %}
+  <div class="featured-shade"></div>
+  <div class="container featured-inner">
+    <p class="eyebrow">{{ featured_label }}</p>
+    <h1 id="featured-title" class="featured-title">{{ featured.title }}</h1>
+    <p class="featured-meta">
+      <span>{{ featured.year }}</span>
+      {% if featured.runtime_text %}<span>{{ featured.runtime_text }}</span>{% endif %}
+      <span>{{ featured.genres | join(' · ') }}</span>
+      {% if featured.average_rating %}<span>★ {{ featured.average_rating }}</span>{% endif %}
+    </p>
+    <p class="featured-desc">{{ featured.description }}</p>
+    {% if featured_rec and featured_rec.reasons %}
+      <p class="featured-reason">{{ featured_rec.reasons[0] }}</p>
+    {% endif %}
+    <div class="actions">
+      {% if featured.trailer_key %}
+        <a class="btn btn-accent btn-lg" href="{{ url_for('movies.detail', movie_id=featured.id) }}#trailer">▶ Watch trailer</a>
+      {% endif %}
+      <a class="btn {{ 'btn-glass' if featured.trailer_key else 'btn-accent' }} btn-lg" href="{{ url_for('movies.detail', movie_id=featured.id) }}">More info</a>
+      {{ ui.watchlist_button(featured, featured_on_watchlist, "btn btn-glass btn-lg") }}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<section class="discover-strip" aria-labelledby="discover-h">
+  <div>
+    <h2 id="discover-h">Not sure what to watch?</h2>
+    <p class="muted">Describe it in your own words and we'll find matching films from all {{ movie_count }}.</p>
+  </div>
+  <form class="discover-form" action="{{ url_for('main.discover') }}" method="get" role="search">
+    <label for="discover-q" class="visually-hidden">Describe what you feel like watching</label>
+    <input id="discover-q" name="q" type="search" maxlength="100" minlength="3" required placeholder="e.g. funny heist with a clever team">
+    <button class="btn btn-accent" type="submit">Discover</button>
+  </form>
+</section>
+
+{% if not g.user and movie_count %}
+  <section class="callout">
+    <p><strong>Get recommendations made for you.</strong> <a href="{{ url_for('auth.register') }}">Create a free account</a> to pick favourite genres, rate movies and build your list.</p>
+  </section>
+{% elif g.user and movie_count and not (shelves and shelves[0].recs) %}
+  <section class="callout">
+    <p><strong>Your picks start here.</strong> Choose some <a href="{{ url_for('account.preferences') }}">favourite genres</a> or rate a few movies, and personal recommendations will appear at the top of this page.</p>
+  </section>
+{% endif %}
+
+{% for shelf in shelves %}
+  {{ ui.row(shelf.title, movies=shelf.movies, recs=shelf.recs, link=shelf.link, id='shelf-' ~ loop.index) }}
+{% else %}
+  <h2>No movies yet</h2>
+  <p class="empty">The catalogue is empty. An administrator can load the sample data with <code>flask --app app seed</code>.</p>
+{% endfor %}
+{% endblock %}

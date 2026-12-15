@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="auth-box">
+  <h1>Create an account</h1>
+  {{ ui.error_summary(errors) }}
+  <form method="post" class="stack-form" novalidate>
+    {{ ui.csrf() }}
+    <div class="field">
+      <label for="username">Username</label>
+      <input id="username" name="username" value="{{ form.get('username', '') }}" autocomplete="username"
+             required minlength="3" maxlength="30" pattern="[A-Za-z0-9_]+"{{ ui.invalid(errors, 'username') }}>
+      <p class="hint">3–30 characters: letters, numbers and underscores.</p>
+      {{ ui.field_error(errors, 'username') }}
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8"{{ ui.invalid(errors, 'password') }}>
+      <p class="hint">At least 8 characters, including a letter and a number.</p>
+      {{ ui.field_error(errors, 'password') }}
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm password</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required{{ ui.invalid(errors, 'confirm') }}>
+      {{ ui.field_error(errors, 'confirm') }}
+    </div>
+    <button class="btn btn-accent btn-block" type="submit">Sign up</button>
+  </form>
+  <p>Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+</div>
+{% endblock %}

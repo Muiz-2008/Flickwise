@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Browse movies{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if genre %}{{ genre }} movies{% else %}Browse movies{% endif %}</h1>
+  {% if g.user and g.user.is_admin %}
+    <div class="actions">
+      <a class="btn btn-small" href="{{ url_for('movies.create') }}">+ Add movie</a>
+      <a class="btn btn-small btn-ghost" href="{{ url_for('movies.import_csv') }}">Import CSV</a>
+      <a class="btn btn-small btn-ghost" href="{{ url_for('movies.export_csv') }}">Export CSV</a>
+    </div>
+  {% endif %}
+</div>
+
+<form class="filters" method="get" action="{{ url_for('movies.list_movies') }}" role="search">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ query }}" maxlength="100" placeholder="Title, director or keyword">
+  </div>
+  <div class="field">
+    <label for="genre">Genre</label>
+    <select id="genre" name="genre">
+      <option value="">All genres</option>
+      {% for name in all_genres %}<option value="{{ name }}" {% if name == genre %}selected{% endif %}>{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="sort">Sort by</label>
+    <select id="sort" name="sort">
+      {% for value, label in [('title', 'Title A–Z'), ('year_desc', 'Newest first'), ('year_asc', 'Oldest first'), ('rating', 'Highest rated')] %}
+        <option value="{{ value }}" {% if value == sort %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field field-buttons">
+    <button class="btn btn-accent" type="submit">Apply</button>
+    {% if query or genre or sort != 'title' %}<a class="btn btn-ghost" href="{{ url_for('movies.list_movies') }}">Clear</a>{% endif %}
+  </div>
+</form>
+
+<p class="result-count" role="status">{{ page.total }} movie{{ 's' if page.total != 1 }} found{% if query %} for “{{ query }}”{% endif %}.</p>
+{% if page.items %}
+  {{ ui.card_grid(page.items) }}
+  {{ ui.pagination(page, 'movies.list_movies') }}
+{% else %}
+  <p class="empty">No movies match. Try another search, or <a href="{{ url_for('main.discover', q=query) if query|length >= 3 else url_for('main.discover') }}">describe what you want on the Discover page</a>.</p>
+{% endif %}
+{% endblock %}

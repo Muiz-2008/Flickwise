@@ -1,0 +1,8 @@
+# Runtime dependencies
+Flask>=3.0,<4
+scikit-learn>=1.3,<2
+requests>=2.31,<3        # TMDB API calls (posters, backdrops, trailers)
+python-dotenv>=1.0,<2    # lets `flask` and run.py read settings from a .env file
+
+# Testing
+pytest>=8,<10

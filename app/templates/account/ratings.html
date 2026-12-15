@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}My ratings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My ratings</h1>
+  {% if ratings %}<a class="btn btn-small btn-ghost" href="{{ url_for('account.export_my_ratings') }}">Download CSV</a>{% endif %}
+</div>
+{% if ratings %}
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="visually-hidden">Movies you have rated</caption>
+      <thead><tr><th scope="col">Movie</th><th scope="col">Your rating</th><th scope="col">Review</th><th scope="col">Updated</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for r in ratings %}
+        <tr>
+          <td><a href="{{ url_for('movies.detail', movie_id=r.movie_id) }}">{{ r.movie.display_title }}</a></td>
+          <td><span class="stars" aria-label="{{ r.score }} out of 5"><span aria-hidden="true">{{ '★' * r.score }}{{ '☆' * (5 - r.score) }}</span></span></td>
+          <td>{{ r.review or '—' }}</td>
+          <td>{{ r.updated_at[:10] }}</td>
+          <td class="row-actions">
+            <a href="{{ url_for('movies.detail', movie_id=r.movie_id) }}#your-rating">Edit</a>
+            <form method="post" action="{{ url_for('movies.delete_rating', movie_id=r.movie_id) }}" class="inline-form" data-confirm="Remove your rating for {{ r.movie.title }}?">
+              {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+              <button class="link-button danger-text" type="submit">Delete<span class="visually-hidden"> rating for {{ r.movie.title }}</span></button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}
+  <p class="empty">You haven't rated anything yet. Open any movie and choose 1 to 5 stars. Movies you rate 4★ or 5★ shape your recommendations.</p>
+  <p><a class="btn" href="{{ url_for('movies.list_movies') }}">Browse movies</a></p>
+{% endif %}
+{% endblock %}

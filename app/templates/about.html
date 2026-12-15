@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<article class="prose">
+<h1>About {{ app_name }}</h1>
+<p class="lead">{{ app_name }} helps you decide what to watch next and tells you <em>why</em> each film was picked for you.</p>
+<p>Most recommendation apps are a black box. {{ app_name }} looks at what films are actually <em>about</em>: their stories, themes and genres. That means it works from your very first visit, and every suggestion comes with a plain-language reason.</p>
+
+<h2>How recommendations work</h2>
+<h3>Story and theme similarity</h3>
+<p>Each film's synopsis and keywords are turned into a profile of word weights using <abbr title="Term Frequency × Inverse Document Frequency">TF-IDF</abbr>. A word counts for more when it is distinctive to that film: “wormhole” says far more than “story”. Two films are compared with <strong>cosine similarity</strong>, and the words that contribute most to a match are shown to you as <em>“Similar themes”</em>.</p>
+<h3>Genre overlap</h3>
+<p>Shared genres add to the score: the more genres two films have in common, or the more of your favourite genres a film covers, the higher it ranks.</p>
+<h3>Putting it together</h3>
+<ul>
+  <li><strong>More like this</strong>: 70% story similarity + 30% shared genres.</li>
+  <li><strong>For you</strong>: 60% similarity to your <em>taste profile</em> (built from films you rated 4★ or 5★, with 5★ counting double) + 40% match with your favourite genres. Films you've already rated are never suggested again.</li>
+  <li><strong>Discover</strong>: describe what you're in the mood for, and we match your words against every film. Words like “funny”, “scary” or “sci-fi” are understood as genres.</li>
+  <li><strong>New here?</strong> Until you've picked genres or rated a few films, we show what's popular, and we say so.</li>
+</ul>
+
+<h2>Your data</h2>
+<p>Passwords are stored only as salted hashes, never as plain text. Every form is protected against cross-site request forgery, and you can download or permanently delete all of your data from your <a href="{{ url_for('account.settings') }}">account page</a>.</p>
+
+<h2 id="credits">Credits</h2>
+<div class="credit-box">
+  <p>Film posters, backdrops and trailer links are provided by <a href="https://www.themoviedb.org" rel="noopener">The Movie Database (TMDB)</a>. <strong>This product uses the TMDB API but is not endorsed or certified by TMDB.</strong> Trailers play from YouTube.</p>
+</div>
+<p>Synopses and keywords for the {{ movie_count }} films in the catalogue are written by the {{ app_name }} team. Titles, release years, directors and genres are public information about each film. Ratings and reviews come from {{ app_name }} members.</p>
+</article>
+{% endblock %}

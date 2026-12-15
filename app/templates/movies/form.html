@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% set editing = movie is not none %}
+{% block title %}{{ 'Edit ' ~ movie.title if editing else 'Add movie' }}{% endblock %}
+{% block content %}
+{# Values come from the submitted form after an error, otherwise from the movie being edited. #}
+{% macro val(name, default='') -%}
+  {%- if form is not none %}{{ form.get(name, '') }}{% elif editing %}{{ movie[name] if movie[name] is not none else '' }}{% else %}{{ default }}{% endif -%}
+{%- endmacro %}
+{% set chosen = form.getlist('genres') if form is not none else (movie.genres if editing else []) %}
+
+<h1>{{ 'Edit ' ~ movie.display_title if editing else 'Add a movie' }}</h1>
+{{ ui.error_summary(errors) }}
+<form method="post" class="stack-form" novalidate>
+  {{ ui.csrf() }}
+  <div class="field-row">
+    <div class="field grow">
+      <label for="title">Title</label>
+      <input id="title" name="title" value="{{ val('title') }}" maxlength="200" required{{ ui.invalid(errors, 'title') }}>
+      {{ ui.field_error(errors, 'title') }}
+    </div>
+    <div class="field">
+      <label for="year">Year</label>
+      <input id="year" name="year" type="number" inputmode="numeric" min="1888" max="2100" value="{{ val('year') }}" required{{ ui.invalid(errors, 'year') }}>
+      {{ ui.field_error(errors, 'year') }}
+    </div>
+  </div>
+  <div class="field-row">
+    <div class="field grow">
+      <label for="director">Director(s)</label>
+      <input id="director" name="director" value="{{ val('director') }}" maxlength="200" required{{ ui.invalid(errors, 'director') }}>
+      {{ ui.field_error(errors, 'director') }}
+    </div>
+    <div class="field">
+      <label for="runtime_minutes">Runtime (minutes, optional)</label>
+      <input id="runtime_minutes" name="runtime_minutes" type="number" inputmode="numeric" min="1" max="600" value="{{ val('runtime_minutes') }}"{{ ui.invalid(errors, 'runtime_minutes') }}>
+      {{ ui.field_error(errors, 'runtime_minutes') }}
+    </div>
+  </div>
+  <fieldset class="field" id="genres"{{ ui.invalid(errors, 'genres') }}>
+    <legend>Genres (choose at least one)</legend>
+    <div class="checkbox-grid">
+      {% for name in all_genres %}
+        <label class="check"><input type="checkbox" name="genres" value="{{ name }}" {% if name in chosen %}checked{% endif %}> {{ name }}</label>
+      {% endfor %}
+    </div>
+    {{ ui.field_error(errors, 'genres') }}
+  </fieldset>
+  <div class="field">
+    <label for="description">Description (10–2000 characters)</label>
+    <textarea id="description" name="description" rows="5" maxlength="2000" required{{ ui.invalid(errors, 'description') }}>{{ val('description') }}</textarea>
+    {{ ui.field_error(errors, 'description') }}
+  </div>
+  <div class="field">
+    <label for="keywords">Keywords (comma-separated, optional)</label>
+    <input id="keywords" name="keywords" value="{{ val('keywords') }}" placeholder="e.g. space, survival, astronaut"{{ ui.invalid(errors, 'keywords') }}>
+    <p class="hint">Keywords strongly influence “similar movies”, so choose words that describe the story and themes.</p>
+    {{ ui.field_error(errors, 'keywords') }}
+  </div>
+  <div class="actions">
+    <button class="btn btn-accent" type="submit">{{ 'Save changes' if editing else 'Add movie' }}</button>
+    <a class="btn btn-ghost" href="{{ url_for('movies.detail', movie_id=movie.id) if editing else url_for('movies.list_movies') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

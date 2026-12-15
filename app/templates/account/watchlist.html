@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Watchlist{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>My watchlist</h1>
+  {% if items %}<a class="btn btn-small btn-ghost" href="{{ url_for('account.export_my_watchlist') }}">Download CSV</a>{% endif %}
+</div>
+{% if items %}
+  {% set unwatched = items | rejectattr('watched') | list %}
+  <p>{{ unwatched | length }} to watch · {{ items | length - unwatched | length }} watched</p>
+  <ul class="watch-list">
+    {% for item in items %}
+      <li class="watch-item {% if item.watched %}is-watched{% endif %}">
+        <a href="{{ url_for('movies.detail', movie_id=item.movie_id) }}" tabindex="-1" aria-hidden="true">{{ ui.poster(item.movie, "poster-small") }}</a>
+        <div class="watch-info">
+          <a href="{{ url_for('movies.detail', movie_id=item.movie_id) }}"><strong>{{ item.movie.display_title }}</strong></a>
+          <p class="muted">{{ item.movie.genres | join(', ') }} · added {{ item.added_at[:10] }}{% if item.watched %} · <strong>watched</strong>{% endif %}</p>
+        </div>
+        <div class="watch-actions">
+          <form method="post" action="{{ url_for('account.toggle_watched', movie_id=item.movie_id) }}" class="inline-form">
+            {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-small btn-ghost" type="submit">{{ 'Mark unwatched' if item.watched else 'Mark watched' }}<span class="visually-hidden">: {{ item.movie.title }}</span></button>
+          </form>
+          <form method="post" action="{{ url_for('account.remove_from_watchlist', movie_id=item.movie_id) }}" class="inline-form">
+            {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-small btn-ghost" type="submit">Remove<span class="visually-hidden"> {{ item.movie.title }}</span></button>
+          </form>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="empty">Your watchlist is empty. Use “Add to watchlist” on any movie page to save it for later.</p>
+  <p><a class="btn" href="{{ url_for('account.recommendations') }}">See recommendations</a></p>
+{% endif %}
+{% endblock %}

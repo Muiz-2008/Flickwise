@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<h1>Account: {{ g.user.username }}</h1>
+<p class="muted">Member since {{ g.user.created_at[:10] }}{% if g.user.is_admin %} · Administrator{% endif %}</p>
+
+<section class="section panel" aria-labelledby="data-h">
+  <h2 id="data-h">Your data</h2>
+  <p><a href="{{ url_for('account.preferences') }}">Favourite genres</a> ·
+     <a href="{{ url_for('account.export_my_ratings') }}">Download ratings (CSV)</a> ·
+     <a href="{{ url_for('account.export_my_watchlist') }}">Download watchlist (CSV)</a></p>
+</section>
+
+<section class="section panel" aria-labelledby="pw-h">
+  <h2 id="pw-h">Change password</h2>
+  <form method="post" action="{{ url_for('account.change_password') }}" class="stack-form" novalidate>
+    {{ ui.csrf() }}
+    <div class="field">
+      <label for="current_password">Current password</label>
+      <input id="current_password" name="current_password" type="password" autocomplete="current-password" required{{ ui.invalid(errors, 'current_password') }}>
+      {{ ui.field_error(errors, 'current_password') }}
+    </div>
+    <div class="field">
+      <label for="new_password">New password</label>
+      <input id="new_password" name="new_password" type="password" autocomplete="new-password" required{{ ui.invalid(errors, 'new_password') }}>
+      <p class="hint">At least 8 characters, including a letter and a number.</p>
+      {{ ui.field_error(errors, 'new_password') }}
+    </div>
+    <div class="field">
+      <label for="confirm">Confirm new password</label>
+      <input id="confirm" name="confirm" type="password" autocomplete="new-password" required{{ ui.invalid(errors, 'confirm') }}>
+      {{ ui.field_error(errors, 'confirm') }}
+    </div>
+    <div class="actions"><button class="btn btn-accent" type="submit">Change password</button></div>
+  </form>
+</section>
+
+<section class="section panel panel-danger" aria-labelledby="del-h">
+  <h2 id="del-h">Delete account</h2>
+  <p>This permanently deletes your account, genre preferences, ratings and watchlist. It cannot be undone.</p>
+  <form method="post" action="{{ url_for('account.delete_account') }}" class="stack-form" data-confirm="Permanently delete your account and all of its data?">
+    {{ ui.csrf() }}
+    <div class="field">
+      <label for="delete_password">Enter your password to confirm</label>
+      <input id="delete_password" name="password" type="password" autocomplete="current-password" required{{ ui.invalid(errors, 'delete_password') }}>
+      {{ ui.field_error(errors, 'delete_password') }}
+    </div>
+    <div class="actions"><button class="btn btn-danger" type="submit">Delete my account</button></div>
+  </form>
+</section>
+{% endblock %}

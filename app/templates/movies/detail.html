@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}{{ movie.display_title }}{% endblock %}
+{% block body_class %}has-hero{% endblock %}
+
+{% block hero %}
+<section class="backdrop" aria-hidden="true">
+  {% if movie.backdrop_path %}
+    <img class="backdrop-img" src="{{ movie.backdrop_url('w1280') }}" alt="" onerror="this.remove()">
+  {% else %}
+    <div class="backdrop-img featured-bg-fallback" style="--hue: {{ ((movie.id or 0) * 67) % 360 }}"></div>
+  {% endif %}
+  <div class="backdrop-shade"></div>
+</section>
+{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="{{ url_for('movies.list_movies') }}">Movies</a> / <span aria-current="page">{{ movie.title }}</span></nav>
+
+<article class="movie-detail">
+  {{ ui.poster(movie, "poster-large", alt=True) }}
+  <div class="movie-info">
+    <h1>{{ movie.title }} <span class="muted">({{ movie.year }})</span></h1>
+    <p class="meta">
+      <span>Directed by {{ movie.director }}</span>
+      {% if movie.runtime_text %}<span>{{ movie.runtime_text }}</span>{% endif %}
+    </p>
+    {{ ui.genre_tags(movie.genres) }}
+    <p class="rating-line">{{ ui.stars(movie.average_rating, movie.rating_count) }}</p>
+    <p class="description">{{ movie.description }}</p>
+    {% if movie.keyword_list %}
+      <ul class="keywords" aria-label="Keywords">{% for k in movie.keyword_list %}<li>#{{ k }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <div class="detail-actions">
+      {% if movie.trailer_key %}<a class="btn btn-accent" href="#trailer">▶ Trailer</a>{% endif %}
+      {{ ui.watchlist_button(movie, watch_item, "btn btn-glass") }}
+      {% if watch_item %}
+        <form method="post" action="{{ url_for('account.toggle_watched', movie_id=movie.id) }}" class="inline-form">
+          {{ ui.csrf() }}<input type="hidden" name="next" value="{{ request.path }}">
+          <button class="btn btn-glass" type="submit">{{ '✓ Watched' if watch_item.watched else 'Mark as watched' }}</button>
+        </form>
+      {% endif %}
+      <a class="btn btn-glass" href="#your-rating">★ Rate</a>
+    </div>
+
+    {% if g.user and g.user.is_admin %}
+      <div class="admin-bar" aria-label="Admin actions">
+        <span class="badge">admin</span>
+        <a class="btn btn-small btn-ghost" href="{{ url_for('movies.edit', movie_id=movie.id) }}">Edit</a>
+        <form method="post" action="{{ url_for('movies.refresh_artwork', movie_id=movie.id) }}" class="inline-form">
+          {{ ui.csrf() }}<button class="btn btn-small btn-ghost" type="submit">Refresh poster from TMDB</button>
+        </form>
+        <form method="post" action="{{ url_for('movies.delete', movie_id=movie.id) }}" class="inline-form"
+              data-confirm="Delete {{ movie.display_title }}? Its ratings and watchlist entries will also be removed.">
+          {{ ui.csrf() }}<button class="btn btn-small btn-danger" type="submit">Delete</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</article>
+
+{% if movie.trailer_key %}
+<section class="section" id="trailer" aria-labelledby="trailer-h">
+  <h2 id="trailer-h">Trailer</h2>
+  <div class="video">
+    <iframe src="{{ movie.trailer_embed_url }}" title="Trailer for {{ movie.title }}" loading="lazy"
+            allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen
+            referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </div>
+</section>
+{% endif %}
+
+{% if similar %}
+  {{ ui.row("More like this", recs=similar, id="similar-h", expanded=True) }}
+  <p class="hint similar-hint">Ranked by 70% description similarity + 30% shared genres. Each card shows why it matched.</p>
+{% else %}
+  <h2>More like this</h2><p class="empty">No similar movies found yet.</p>
+{% endif %}
+
+<div class="two-col">
+  <section class="panel" id="your-rating" aria-labelledby="rate-h">
+    <h2 id="rate-h">Your rating</h2>
+    {% if g.user %}
+      <form method="post" action="{{ url_for('movies.rate', movie_id=movie.id) }}" class="rating-form">
+        {{ ui.csrf() }}
+        <fieldset class="star-input">
+          <legend>Rate this movie (required)</legend>
+          {% for n in range(1, 6) %}
+            <input type="radio" id="score-{{ n }}" name="score" value="{{ n }}" {% if my_rating and my_rating.score == n %}checked{% endif %} required>
+            <label for="score-{{ n }}" title="{{ n }} star{{ 's' if n > 1 }}"><span class="visually-hidden">{{ n }} star{{ 's' if n > 1 }}</span><span aria-hidden="true">★</span></label>
+          {% endfor %}
+        </fieldset>
+        <div class="field">
+          <label for="review">Short review (optional, up to 500 characters)</label>
+          <textarea id="review" name="review" rows="3" maxlength="500">{{ my_rating.review if my_rating else '' }}</textarea>
+        </div>
+        <div class="actions">
+          <button class="btn btn-accent" type="submit">{{ 'Update rating' if my_rating else 'Save rating' }}</button>
+        </div>
+      </form>
+      {% if my_rating %}
+        <form method="post" action="{{ url_for('movies.delete_rating', movie_id=movie.id) }}" class="inline-form" data-confirm="Remove your rating?">
+          {{ ui.csrf() }}
+          <button class="link-button danger-text" type="submit">Remove my rating</button>
+        </form>
+      {% endif %}
+    {% else %}
+      <p><a href="{{ url_for('auth.login', next=request.path) }}">Log in</a> or <a href="{{ url_for('auth.register') }}">sign up</a> to rate this movie. Your ratings shape your recommendations.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="reviews-h">
+    <h2 id="reviews-h">Reviews</h2>
+    {% if reviews %}
+      <ul class="reviews">
+        {% for r in reviews %}
+          <li><p><span class="avatar" aria-hidden="true">{{ r.username[:1] | upper }}</span><strong>{{ r.username }}</strong> <span class="stars" aria-label="{{ r.score }} out of 5"><span aria-hidden="true">{{ '★' * r.score }}{{ '☆' * (5 - r.score) }}</span></span></p><p>{{ r.review }}</p></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No written reviews yet. Be the first!</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if movie.tmdb_url %}
+  <p class="source-note">Poster, backdrop and trailer: <a href="{{ movie.tmdb_url }}" rel="noopener">{{ movie.title }} on TMDB</a>. Synopsis by the {{ app_name }} team.</p>
+{% endif %}
+{% endblock %}

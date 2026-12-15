@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}Import movies{% endblock %}
+{% block content %}
+<h1>Import movies from CSV</h1>
+<div class="prose">
+<p>Upload a UTF-8 CSV file with a header row. Required columns: <code>title</code>, <code>year</code>, <code>director</code>, <code>genres</code>, <code>description</code>. Optional: <code>runtime_minutes</code>, <code>keywords</code>. Separate several genres with <code>|</code>, for example <code>Action|Thriller</code>.</p>
+<p>Every row is validated like the Add Movie form. Movies that already exist (same title and year) are skipped, and rows with errors are listed below without stopping the rest. The <a href="{{ url_for('movies.export_csv') }}">export file</a> uses the same format.</p>
+</div>
+<form method="post" enctype="multipart/form-data" class="stack-form">
+  {{ ui.csrf() }}
+  <div class="field">
+    <label for="file">CSV file (max 1 MB)</label>
+    <input id="file" name="file" type="file" accept=".csv,text/csv" required {% if error %}aria-invalid="true" aria-describedby="file-error"{% endif %}>
+    {% if error %}<p class="field-error" id="file-error">{{ error }}</p>{% endif %}
+  </div>
+  <div class="actions"><button class="btn btn-accent" type="submit">Import</button></div>
+</form>
+{% if result %}
+  <section class="section" aria-labelledby="result-h">
+    <h2 id="result-h">Import result</h2>
+    <p>{{ result.summary }}</p>
+    {% if result.errors %}
+      <ul class="error-list">{% for line in result.errors %}<li>{{ line }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,154 @@
+{# Reusable pieces of markup. Import with: {% import "partials/macros.html" as ui with context %} #}
+
+{% macro poster(movie, size="", alt=False) -%}
+  {# The TMDB poster sits on top of a generated placeholder. If there is no
+     poster, or the image fails to load (e.g. offline), the placeholder shows. #}
+  <div class="poster {{ size }}" style="--hue: {{ ((movie.id or 0) * 67) % 360 }}">
+    <span class="poster-fallback" aria-hidden="true">
+      <span class="poster-initials">{{ movie.initials }}</span>
+      <span class="poster-title">{{ movie.title }}</span>
+    </span>
+    {%- if movie.poster_path %}
+      <img src="{{ movie.poster_url('w500' if size == 'poster-large' else 'w342') }}"
+           alt="{{ ('Poster for ' ~ movie.title) if alt else '' }}" loading="lazy" decoding="async"
+           onerror="this.remove()">
+    {%- endif %}
+  </div>
+{%- endmacro %}
+
+{% macro stars(value, count=None) -%}
+  {%- if value is none -%}
+    <span class="stars stars-empty">No ratings yet</span>
+  {%- else -%}
+    {%- set full = value | round(0, 'common') | int -%}
+    <span class="stars" aria-label="Average rating {{ value }} out of 5{% if count %} from {{ count }} rating{{ 's' if count != 1 }}{% endif %}">
+      <span aria-hidden="true">{{ "★" * full }}{{ "☆" * (5 - full) }}</span>
+      <span class="stars-num" aria-hidden="true">{{ value }}{% if count %} ({{ count }}){% endif %}</span>
+    </span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro genre_tags(genres, link=true) -%}
+  <ul class="tags" aria-label="Genres">
+    {%- for g_ in genres %}
+      <li>{% if link %}<a class="tag" href="{{ url_for('movies.list_movies', genre=g_) }}">{{ g_ }}</a>{% else %}<span class="tag">{{ g_ }}</span>{% endif %}</li>
+    {%- endfor %}
+  </ul>
+{%- endmacro %}
+
+{% macro reasons_list(rec) -%}
+  <ul class="reasons" aria-label="Why this was recommended">
+    {% for line in rec.reasons %}<li>{{ line }}</li>{% endfor %}
+  </ul>
+{%- endmacro %}
+
+{% macro movie_card(movie, rec=None, expanded=False) -%}
+  {# expanded=True shows every reason (recommendation pages); otherwise the
+     first reason is shown and the rest sit behind a "Why?" toggle (rows). #}
+  <article class="pcard">
+    <a class="pcard-link" href="{{ url_for('movies.detail', movie_id=movie.id) }}">
+      <div class="pcard-poster">
+        {{ poster(movie) }}
+        {% if rec %}<span class="badge-match">{{ rec.percent }}% match</span>
+        {% elif movie.average_rating %}<span class="badge-rating" aria-hidden="true">★ {{ movie.average_rating }}</span>{% endif %}
+      </div>
+      <h3 class="pcard-title">{{ movie.title }}</h3>
+      <p class="pcard-meta">{{ movie.year }}{% if movie.genres %} · {{ movie.genres[:2] | join(' · ') }}{% endif %}</p>
+    </a>
+    {% if rec and rec.reasons %}
+      {% if expanded %}
+        {{ reasons_list(rec) }}
+      {% else %}
+        <p class="reason-lead">{{ rec.reasons[0] }}</p>
+        {% if rec.reasons | length > 1 %}
+          <details class="why"><summary>Why?</summary>{{ reasons_list(rec) }}</details>
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  </article>
+{%- endmacro %}
+
+{% macro card_grid(movies, recs=None, expanded=False) -%}
+  <ul class="grid" role="list">
+    {%- if recs %}{% for r in recs %}<li>{{ movie_card(r.movie, r, expanded) }}</li>{% endfor %}
+    {%- else %}{% for m in movies %}<li>{{ movie_card(m) }}</li>{% endfor %}{% endif %}
+  </ul>
+{%- endmacro %}
+
+{% macro row(title, movies=None, recs=None, link=None, id="", expanded=False) -%}
+  {# A horizontally scrolling shelf of posters. Without JavaScript it is
+     still scrollable by touch, trackpad or Shift+wheel; JS adds arrow buttons. #}
+  {%- set rid = id or ('row-' ~ (title | lower | replace(' ', '-') | replace("'", ''))) -%}
+  <section class="shelf" aria-labelledby="{{ rid }}">
+    <div class="shelf-head">
+      <h2 id="{{ rid }}">{{ title }}</h2>
+      {% if link %}<a class="shelf-link" href="{{ link }}">See all<span class="visually-hidden">: {{ title }}</span> →</a>{% endif %}
+    </div>
+    <div class="shelf-body">
+      <button class="shelf-btn shelf-prev" type="button" aria-label="Scroll {{ title }} left" hidden>‹</button>
+      <ul class="shelf-track" role="list">
+        {%- if recs %}{% for r in recs %}<li>{{ movie_card(r.movie, r, expanded) }}</li>{% endfor %}
+        {%- else %}{% for m in movies %}<li>{{ movie_card(m) }}</li>{% endfor %}{% endif %}
+      </ul>
+      <button class="shelf-btn shelf-next" type="button" aria-label="Scroll {{ title }} right" hidden>›</button>
+    </div>
+  </section>
+{%- endmacro %}
+
+{% macro field_error(errors, name) -%}
+  {%- if errors and errors.get(name) -%}
+    <p class="field-error" id="{{ name }}-error">{{ errors[name] }}</p>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro invalid(errors, name) -%}
+  {%- if errors and errors.get(name) %} aria-invalid="true" aria-describedby="{{ name }}-error"{% endif -%}
+{%- endmacro %}
+
+{% macro csrf() -%}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro error_summary(errors) -%}
+  {%- if errors %}
+    <div class="error-summary" role="alert" tabindex="-1">
+      <h2>Please fix the following:</h2>
+      <ul>{% for field, msg in errors.items() %}<li><a href="#{{ field }}">{{ msg }}</a></li>{% endfor %}</ul>
+    </div>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro pagination(page, endpoint) -%}
+  {%- if page.pages > 1 %}
+    <nav class="pagination" aria-label="Pages">
+      {% set args = request.args.to_dict() %}
+      {% if page.has_prev %}
+        {% set _ = args.update({'page': page.page - 1}) %}
+        <a class="btn btn-ghost" href="{{ url_for(endpoint, **args) }}" rel="prev">← Previous</a>
+      {% endif %}
+      <span>Page {{ page.page }} of {{ page.pages }}</span>
+      {% if page.has_next %}
+        {% set _ = args.update({'page': page.page + 1}) %}
+        <a class="btn btn-ghost" href="{{ url_for(endpoint, **args) }}" rel="next">Next →</a>
+      {% endif %}
+    </nav>
+  {%- endif %}
+{%- endmacro %}
+
+{% macro watchlist_button(movie, item, classes="btn btn-ghost") -%}
+  {%- if g.user -%}
+    {%- if item -%}
+      <form method="post" action="{{ url_for('account.remove_from_watchlist', movie_id=movie.id) }}" class="inline-form">
+        {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <button class="{{ classes }}" type="submit">✓ On watchlist<span class="visually-hidden"> (remove)</span></button>
+      </form>
+    {%- else -%}
+      <form method="post" action="{{ url_for('movies.add_to_watchlist', movie_id=movie.id) }}" class="inline-form">
+        {{ csrf() }}<input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+        <button class="{{ classes }}" type="submit">+ Watchlist</button>
+      </form>
+    {%- endif -%}
+  {%- else -%}
+    <a class="{{ classes }}" href="{{ url_for('auth.login', next=request.path) }}">+ Watchlist</a>
+  {%- endif -%}
+{%- endmacro %}

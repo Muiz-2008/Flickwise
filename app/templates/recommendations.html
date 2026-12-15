@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as ui with context %}
+{% block title %}For you{% endblock %}
+{% block content %}
+<h1>Recommended for you</h1>
+<div class="profile-summary">
+  <p><strong>Built from:</strong>
+    {% if prefs %}your favourite genres ({{ prefs | join(', ') }}){% else %}no favourite genres yet{% endif %}
+    and {{ liked_count }} movie{{ 's' if liked_count != 1 }} you rated 4★ or higher
+    ({{ rated_count }} rated in total; movies you've rated are never suggested again).</p>
+  <p><a href="{{ url_for('account.preferences') }}">Edit genres</a> ·
+    {% if hide_watchlist %}<a href="{{ url_for('account.recommendations') }}">Show movies on my watchlist</a>
+    {% else %}<a href="{{ url_for('account.recommendations', hide_watchlist=1) }}">Hide movies on my watchlist</a>{% endif %}</p>
+</div>
+
+{% if recs %}
+  {{ ui.card_grid(None, recs, expanded=True) }}
+{% else %}
+  <div class="callout">
+    <p><strong>We don't know your taste yet.</strong> <a href="{{ url_for('account.preferences') }}">Choose favourite genres</a> or rate a few movies 4★ or 5★, and this page will fill with explained recommendations.</p>
+  </div>
+  {% if fallback %}
+    <h2>Meanwhile, these are popular with other users</h2>
+    {{ ui.card_grid(fallback) }}
+  {% else %}
+    <p><a class="btn" href="{{ url_for('movies.list_movies') }}">Browse the catalogue</a></p>
+  {% endif %}
+{% endif %}
+{% endblock %}
